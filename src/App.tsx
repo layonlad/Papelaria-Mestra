@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   Box,
   Boxes,
@@ -6,6 +6,7 @@ import {
   FileCode2,
   FileImage,
   FileType2,
+  FolderOpen,
   Layers,
   MessageCircle,
   PanelLeftClose,
@@ -44,6 +45,10 @@ import SilhouetteGeneratorModal from "./components/SilhouetteGeneratorModal";
 import ChatAssistantModal from "./components/ChatAssistantModal";
 import PlotterSettingsGuide from "./components/PlotterSettingsGuide";
 import Box3DViewerModal from "./components/Box3DViewerModal";
+import ProjectsModal from "./components/ProjectsModal";
+import SaveAlert from "./components/SaveAlert";
+import { useProjects, type SaveStatus } from "./hooks/useProjects";
+import type { ProjectDoc } from "./utils/projectStorage";
 import { exportDXF, exportFoilMask, exportPDF, exportPNG, exportSVG } from "./utils/exporters";
 
 /* ---------------------------------------------------------------------------
@@ -65,21 +70,32 @@ const EXPORT_ITEMS: { format: ExportFormat; label: string; icon: React.ReactNode
   { format: "foil", label: "Máscara Foil/UV", icon: <Stamp size={16} />, hint: "Hot stamping / verniz" },
 ];
 
+/** Conteúdo de um projeto recém-criado. */
+const EMPTY_DOC: ProjectDoc = {
+  templateId: DIELINE_TEMPLATES[0]!.id,
+  settings: { sheet: "A4", bleed: 3, showRegistrationMarks: true, showDieline: true },
+  artLayers: [],
+  textLayers: [],
+};
+
+const SAVE_STATUS_LABELS: Record<SaveStatus, string> = {
+  loading: "Abrindo...",
+  saving: "Salvando...",
+  saved: "Salvo neste navegador",
+  error: "Não salvo",
+  conflict: "Não salvo",
+};
+
 export default function App() {
   const sheetRef = useRef<PrintSheetHandle>(null);
 
-  const [templateId, setTemplateId] = useState<string>(DIELINE_TEMPLATES[0]!.id);
+  const [templateId, setTemplateId] = useState<string>(EMPTY_DOC.templateId);
   const template: DielineTemplate = getTemplateById(templateId) ?? DIELINE_TEMPLATES[0]!;
 
-  const [settings, setSettings] = useState<PrintSettings>({
-    sheet: "A4",
-    bleed: 3,
-    showRegistrationMarks: true,
-    showDieline: true,
-  });
+  const [settings, setSettings] = useState<PrintSettings>(EMPTY_DOC.settings);
 
-  const [artLayers, setArtLayers] = useState<ArtLayer[]>([]);
-  const [textLayers, setTextLayers] = useState<TextLayer[]>([]);
+  const [artLayers, setArtLayers] = useState<ArtLayer[]>(EMPTY_DOC.artLayers);
+  const [textLayers, setTextLayers] = useState<TextLayer[]>(EMPTY_DOC.textLayers);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const [tab, setTab] = useState<Tab>("moldes");
@@ -94,6 +110,23 @@ export default function App() {
   const [generatorPrompt, setGeneratorPrompt] = useState("");
   const [threeTexture, setThreeTexture] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const [showProjects, setShowProjects] = useState(false);
+
+  /* ------------------------------- Projetos ------------------------------ */
+
+  const doc = useMemo<ProjectDoc>(
+    () => ({ templateId, settings, artLayers, textLayers }),
+    [templateId, settings, artLayers, textLayers],
+  );
+  const applyDoc = useCallback((next: ProjectDoc) => {
+    setTemplateId(next.templateId);
+    setSettings(next.settings);
+    setArtLayers(next.artLayers);
+    setTextLayers(next.textLayers);
+    setSelectedId(null);
+  }, []);
+  const projects = useProjects(doc, EMPTY_DOC, applyDoc);
 
   const groupedTemplates = useMemo(() => {
     const groups: Record<string, DielineTemplate[]> = {};
@@ -287,6 +320,23 @@ export default function App() {
           </div>
         </div>
 
+        <button
+          onClick={() => setShowProjects(true)}
+          title="Meus projetos"
+          className="ml-2 flex min-w-0 items-center gap-2 rounded-lg border border-[#e6ddd0] bg-[#fcfaf7] px-3 py-1.5 text-left transition hover:border-[#89a47e] hover:bg-white"
+        >
+          <FolderOpen size={16} className="shrink-0 text-[#5a5a40]" />
+          <span className="min-w-0 leading-tight">
+            <span className="block max-w-48 truncate text-sm font-semibold text-[#3a3a2e]">{projects.current.name}</span>
+            <span
+              data-testid="status-salvamento"
+              className={`block text-[11px] ${projects.status === "error" || projects.status === "conflict" ? "font-semibold text-[#c0392b]" : "text-[#8a8a6e]"}`}
+            >
+              {SAVE_STATUS_LABELS[projects.status]}
+            </span>
+          </span>
+        </button>
+
         <div className="ml-auto flex items-center gap-1.5">
           <ToolbarButton icon={<Wand2 size={16} />} label="Análise IA" onClick={() => setShowAi(true)} />
           <ToolbarButton icon={<Box size={16} />} label="3D" onClick={open3D} />
@@ -323,6 +373,7 @@ export default function App() {
           </div>
         </div>
       </header>
+      <SaveAlert api={projects} />
 
       <div className="flex min-h-0 flex-1">
         {/* Sidebar */}
@@ -544,7 +595,13 @@ export default function App() {
         </main>
       </div>
 
+      {/* Impede edições enquanto o projeto salvo não foi carregado */}
+      {projects.status === "loading" && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-[#faf6f0]/80 text-sm text-[#5a5a40]">Abrindo seu projeto...</div>
+      )}
+
       {/* Modais */}
+      <ProjectsModal open={showProjects} onClose={() => setShowProjects(false)} api={projects} />
       <AiAnalysisPanel
         open={showAi}
         onClose={() => setShowAi(false)}
