@@ -33,6 +33,7 @@ import {
   BLEED_OPTIONS,
   getFrontPanelCenter,
   SHEET_SIZES,
+  sheetForTemplate,
   templateToSheet,
 } from "./data/silhouetteGeometry";
 import { DEFAULT_FONT, FONT_CATEGORY_LABELS, fontsByCategory } from "./data/fonts";
@@ -230,7 +231,7 @@ export default function App() {
     if (!sheetRef.current) return;
     setBusy(true);
     try {
-      const sheet = SHEET_SIZES[settings.sheet];
+      const sheet = sheetForTemplate(template, settings.sheet);
       const stamp = `papelaria-mestra-${template.id}`;
       if (format === "png") {
         const canvas = await sheetRef.current.renderComposite({ dpi: 300, includeDieline: settings.showDieline });

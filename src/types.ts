@@ -82,6 +82,10 @@ export interface DielinePanel {
   isFront?: boolean;
   /** Papel do painel na montagem 3D. */
   role?: "front" | "back" | "left" | "right" | "top" | "bottom" | "flap";
+  /** Contorno real (mm) quando o painel não é retangular; x/y/width/height o envolvem. */
+  polygon?: Point[];
+  /** Giro horário (graus) para a arte ficar de pé na caixa montada. Padrão: 0. */
+  artRotation?: 0 | 90 | 180 | 270;
 }
 
 export type DielineCategory =
@@ -105,6 +109,8 @@ export interface DielineTemplate {
   panels: DielinePanel[];
   /** Dimensões da caixa montada (para o visualizador 3D), quando aplicável. */
   box3D?: { width: number; height: number; depth: number };
+  /** Folha deitada para o molde caber em tamanho real. Padrão: em pé. */
+  sheetOrientation?: "landscape";
 }
 
 /* --------------------------- Folha de impressão --------------------------- */
