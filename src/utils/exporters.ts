@@ -365,6 +365,15 @@ export function buildDXF(paths: DielinePath[], heightMM: number): string {
     out.push(String(value));
   };
 
+  // Declara milímetros: sem isso o programa que abre o arquivo adivinha a unidade.
+  w(0, "SECTION");
+  w(2, "HEADER");
+  w(9, "$INSUNITS");
+  w(70, 4);
+  w(9, "$MEASUREMENT");
+  w(70, 1);
+  w(0, "ENDSEC");
+
   w(0, "SECTION");
   w(2, "ENTITIES");
 

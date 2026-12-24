@@ -13,7 +13,7 @@ import type { ArtLayer, DielineTemplate, PrintSettings, TextLayer } from "../typ
 import {
   bestFit,
   bleedRect,
-  SHEET_SIZES,
+  sheetForTemplate,
   type FitResult,
 } from "../data/silhouetteGeometry";
 import { loadImage, renderArtLayers } from "../utils/artLayerRenderer";
@@ -81,7 +81,7 @@ const PrintSheetCanvas = forwardRef<PrintSheetHandle, PrintSheetCanvasProps>(fun
   const [naturalSizes, setNaturalSizes] = useState<Record<string, { w: number; h: number }>>({});
   const dragState = useRef<{ id: string; kind: "art" | "text"; startX: number; startY: number; origX: number; origY: number } | null>(null);
 
-  const sheet = SHEET_SIZES[settings.sheet];
+  const sheet = sheetForTemplate(template, settings.sheet);
 
   // Mede o espaço disponível para escalar a folha.
   useLayoutEffect(() => {
