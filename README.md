@@ -48,15 +48,18 @@ Outros scripts: `npm run typecheck` (tsc --noEmit).
     ├── App.tsx · main.tsx · index.css · types.ts
     ├── components/                  # AiAnalysisPanel, ArtLayersPanel, Box3DViewerModal,
     │                                # ChatAssistantModal, DielineCanvas, PlotterSettingsGuide,
-    │                                # PrintSheetCanvas, SilhouetteGeneratorModal, ThreeBoxCanvas
+    │                                # PrintSheetCanvas, ProjectsModal, SaveAlert,
+    │                                # SilhouetteGeneratorModal, ThreeBoxCanvas
     ├── data/                        # dielineTemplates, fonts, silhouetteGeometry
-    └── utils/                       # artLayerRenderer, exporters
+    ├── hooks/                       # useProjects (salvamento automático)
+    └── utils/                       # artLayerRenderer, exporters, projectStorage (IndexedDB)
 ```
 
 Especificação técnica completa em [`docs/PROMPT_MESTRE.md`](docs/PROMPT_MESTRE.md).
 
 ## Funcionalidades
 
+- **Projetos salvos no navegador** — salvamento automático em IndexedDB, com lista para criar, abrir, renomear e excluir. Os projetos ficam só no navegador e no aparelho em que foram feitos.
 - **Motor de estampas multi-camadas** — composição com blend modes (multiply, screen, overlay, darken, lighten) e esmaecimento de bordas (radial, vinheta, direcional) no canal alfa.
 - **Geometria de moldes** — 21 modelos paramétricos (caixas, cadernos, embalagens, convites, lembrancinhas) com cálculo `bestFit` para A4/Carta/A3, sangria (0/3/5 mm) e snapping no painel frontal.
 - **Visualizador 3D** — Three.js com animação de dobra (0–100%), estampa mapeada nas faces, rotação por arraste e zoom.
