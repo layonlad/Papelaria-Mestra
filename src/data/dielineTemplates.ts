@@ -75,6 +75,12 @@ function tuckBox(W: number, D: number, H: number, glue = 12, tuck = 14): Dieline
       `L ${f(xRight)} ${f(0)}`,
       `L ${f(xRight)} ${f(y2)}`,
       `L ${f(beltW)} ${f(y2)}`,
+      // Aba de cola à direita da traseira: faz parte do contorno, senão o corte
+      // passaria por cima da dobra e soltaria a aba.
+      `L ${f(beltW)} ${f(y2 + 3)}`,
+      `L ${f(beltW + glue)} ${f(y2 + 6)}`,
+      `L ${f(beltW + glue)} ${f(y3 - 6)}`,
+      `L ${f(beltW)} ${f(y3 - 3)}`,
       `L ${f(beltW)} ${f(y3)}`,
       `L ${f(xRight)} ${f(y3)}`,
       `L ${f(xRight)} ${f(y5)}`,
@@ -85,10 +91,6 @@ function tuckBox(W: number, D: number, H: number, glue = 12, tuck = 14): Dieline
       `L ${f(xFront)} ${f(y2)}`,
       "Z",
     ].join(" "),
-  );
-  // Aba de cola à direita da traseira.
-  cut.push(
-    `M ${f(beltW)} ${f(y2 + 3)} L ${f(beltW + glue)} ${f(y2 + 6)} L ${f(beltW + glue)} ${f(y3 - 6)} L ${f(beltW)} ${f(y3 - 3)}`,
   );
 
   const cuts: DielinePath[] = cut.map((d) => ({ type: "cut", d }));
@@ -101,7 +103,7 @@ function tuckBox(W: number, D: number, H: number, glue = 12, tuck = 14): Dieline
     { type: "crease", d: line(xFront, y2, xFront, y3) }, // esquerda | frente
     { type: "crease", d: line(xRight, y2, xRight, y3) }, // frente | direita
     { type: "crease", d: line(xBack, y2, xBack, y3) }, // direita | trás
-    { type: "glue", d: line(beltW, y2, beltW, y3) }, // trás | aba de cola
+    { type: "crease", d: line(beltW, y2 + 3, beltW, y3 - 3) }, // trás | aba de cola
   ];
 
   const panels: DielinePanel[] = [
@@ -242,16 +244,32 @@ function milkBox(
   };
 }
 
+/**
+ * Contorno único de uma cinta com aba de cola à direita (recuada `inset` nas
+ * pontas) e, opcionalmente, uma faixa de fundo embaixo.
+ */
+function beltOutline(beltW: number, H: number, glue: number, inset: number, bottom = 0): string {
+  return closedPath([
+    { x: 0, y: 0 },
+    { x: beltW, y: 0 },
+    { x: beltW, y: inset },
+    { x: beltW + glue, y: inset },
+    { x: beltW + glue, y: H - inset },
+    { x: beltW, y: H - inset },
+    { x: beltW, y: H + bottom },
+    { x: 0, y: H + bottom },
+  ]);
+}
+
 /** Luva / cinta que envolve uma caixa (4 painéis + aba de cola, sem tampa). */
 function sleeve(W: number, D: number, H: number, glue = 15): DielineGeometry {
   const beltW = 2 * W + 2 * D;
   const paths: DielinePath[] = [
-    { type: "cut", d: rect(0, 0, beltW, H) },
-    { type: "cut", d: rect(beltW, 6, glue, H - 12) },
+    { type: "cut", d: beltOutline(beltW, H, glue, 6) },
     { type: "crease", d: line(D, 0, D, H) },
     { type: "crease", d: line(D + W, 0, D + W, H) },
     { type: "crease", d: line(2 * D + W, 0, 2 * D + W, H) },
-    { type: "glue", d: line(beltW, 0, beltW, H) },
+    { type: "crease", d: line(beltW, 6, beltW, H - 6) }, // trás | aba de cola
   ];
   const panels: DielinePanel[] = [
     { id: "front", name: "Frente", x: D, y: 0, width: W, height: H, isFront: true, role: "front" },
@@ -478,15 +496,13 @@ function giftBag(W: number, D: number, H: number, glue = 15, bottom = 25): Dieli
   const beltW = 2 * W + 2 * D;
   const totalH = H + bottom;
   const paths: DielinePath[] = [
-    { type: "cut", d: rect(0, 0, beltW, H) },
-    { type: "cut", d: rect(beltW, 8, glue, H - 16) },
-    // Abas de fundo por painel.
-    { type: "cut", d: rect(0, H, beltW, bottom) },
+    // Contorno único: corpo, aba de cola e abas de fundo.
+    { type: "cut", d: beltOutline(beltW, H, glue, 8, bottom) },
     { type: "crease", d: line(0, H, beltW, H) },
     { type: "crease", d: line(D, 0, D, totalH) },
     { type: "crease", d: line(D + W, 0, D + W, totalH) },
     { type: "crease", d: line(2 * D + W, 0, 2 * D + W, totalH) },
-    { type: "glue", d: line(beltW, 0, beltW, H) },
+    { type: "crease", d: line(beltW, 8, beltW, H - 8) }, // trás | aba de cola
     // Alças (picote/furos indicativos).
     { type: "perforation", d: line(D + W * 0.3, 8, D + W * 0.7, 8) },
     { type: "perforation", d: line(2 * D + W + W * 0.3, 8, 2 * D + W + W * 0.7, 8) },
