@@ -32,7 +32,8 @@ export default function DielineCanvas({
   return (
     <svg
       className={className}
-      style={style}
+      // Sem isto, os cortes que ficam na borda do molde somem na tela.
+      style={{ overflow: "visible", ...style }}
       viewBox={`0 0 ${template.widthMM} ${template.heightMM}`}
       preserveAspectRatio="none"
       fill="none"

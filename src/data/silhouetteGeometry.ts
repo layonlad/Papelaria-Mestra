@@ -20,6 +20,13 @@ export const SHEET_SIZES: Record<SheetSizeId, SheetSize> = {
   A3: { id: "A3", label: "A3 (297 × 420)", width: 297, height: 420 },
 };
 
+/** Folha na orientação pedida pelo molde (em pé, ou deitada com lados trocados). */
+export function sheetForTemplate(template: DielineTemplate, sheetId: SheetSizeId): SheetSize {
+  const sheet = SHEET_SIZES[sheetId];
+  if (template.sheetOrientation !== "landscape") return sheet;
+  return { ...sheet, label: `${sheet.label} deitada`, width: sheet.height, height: sheet.width };
+}
+
 export const BLEED_OPTIONS: BleedSize[] = [0, 3, 5];
 
 /** Margem de segurança interna da folha (mm) para as marcas e pinças. */
@@ -45,7 +52,7 @@ export function bestFit(
   sheetId: SheetSizeId,
   bleed: BleedSize = 0,
 ): FitResult {
-  const sheet = SHEET_SIZES[sheetId];
+  const sheet = sheetForTemplate(template, sheetId);
   const usableW = sheet.width - 2 * SHEET_MARGIN_MM;
   const usableH = sheet.height - 2 * SHEET_MARGIN_MM;
 
