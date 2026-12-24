@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Box, RotateCcw, X } from "lucide-react";
 import type { DielineTemplate } from "../types";
+import { buildFoldModel } from "../utils/foldModel";
 import ThreeBoxCanvas from "./ThreeBoxCanvas";
 
 /* ---------------------------------------------------------------------------
@@ -18,6 +19,7 @@ interface Box3DViewerModalProps {
 
 export default function Box3DViewerModal({ open, onClose, template, textureDataUrl }: Box3DViewerModalProps) {
   const [fold, setFold] = useState(100);
+  const foldable = useMemo(() => buildFoldModel(template) !== null, [template]);
 
   return (
     <AnimatePresence>
@@ -50,7 +52,7 @@ export default function Box3DViewerModal({ open, onClose, template, textureDataU
             </div>
 
             <div className="space-y-3 border-t border-[#e6ddd0] px-5 py-4">
-              {template.box3D ? (
+              {foldable ? (
                 <div className="flex items-center gap-3">
                   <span className="w-24 text-xs font-medium text-[#5a5a40]">Dobra {fold}%</span>
                   <input
@@ -75,7 +77,7 @@ export default function Box3DViewerModal({ open, onClose, template, textureDataU
                 </p>
               )}
               <p className="text-[11px] text-[#8a8a6e]">
-                Arraste para girar · scroll para zoom · a estampa aplicada aparece mapeada na face frontal.
+                Arraste para girar · scroll para zoom · cada face mostra a parte da arte que está no painel dela no molde.
               </p>
             </div>
           </motion.div>
